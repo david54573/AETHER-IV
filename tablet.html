@@ -1,0 +1,292 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>AETHER IV · Tablet</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 34%,#0c2b3c,transparent 68%),#030e19;color:#dcfaff;font:17px system-ui,sans-serif;--a:#50eafa;--b:#ffbc65}
+main{width:min(96%,1180px);margin:auto;padding:2vh 1vw}header,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}header{border-bottom:1px solid #286075;padding:10px 0 18px}strong{letter-spacing:.24em;color:var(--a)}small,footer{font-size:14px;color:#8cb7c6}em{color:var(--b);font: bold 16px monospace}
+form{margin:12vh auto 0;width:min(100%,440px);padding:30px;border:1px solid #25546b;background:#071d2c;border-radius:16px}input,button{display:block;width:100%;font:inherit;padding:16px;border-radius:9px;color:var(--a);border:1px solid #35859a;background:#0b3042;touch-action:manipulation}input{background:#02121d;color:white;letter-spacing:.22em;font-size:25px;margin:24px 0 14px}button{font-weight:700;cursor:pointer}button:disabled{opacity:.49;cursor:default}button:active:enabled{background:#226376}
+h2{font-size:clamp(18px,3vw,30px);margin:2vh 0;overflow-wrap:anywhere}
+
+body{background:#030e19;background-image:linear-gradient(#0b263679 1px,transparent 1px),linear-gradient(90deg,#0b263679 1px,transparent 1px);background-size:32px 32px;--line:#1b485b;--mut:#93baca}
+main{width:100%;height:100vh;height:100dvh;padding:1vh 1.2vw;display:flex;flex-direction:column;font-size:clamp(12px,1.14vw,21px)}
+header{height:6%;min-height:36px;padding:0 0 .7vh}header strong{font-size:1.48em}#mode{flex:1;text-align:center;color:white}#time{font:bold 1.2em monospace}
+[hidden]{display:none!important}
+#dash{flex:1;min-height:530px;display:grid;gap:.7vw;grid-template-columns:minmax(0,1fr) 20%;grid-template-rows:minmax(0,1fr) auto;padding-top:1.2vh}
+#left{display:grid;grid-template-rows:minmax(0,1fr) 19% 19%;gap:1vh;min-width:0}
+#top{display:grid;grid-template-columns:25% 50% 25%;min-height:0}
+.panel,#keys button{border:1px solid var(--line);background:linear-gradient(135deg,var(--a) 0 10px,transparent 11px),#071d2c;clip-path:polygon(12px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 12px);min-width:0;padding:1vw;display:flex;flex-direction:column;justify-content:space-around}
+h3{margin:0;color:var(--a);font-size:1.08em;border-bottom:1px solid var(--line);padding-bottom:.8vh}
+#center,.graph{position:relative;min-height:0;min-width:0}canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
+#name{text-align:center;font:bold 1.12em monospace;position:absolute;top:1%;width:100%}
+#system,#right{gap:1vh}#meters{flex:1;display:flex;gap:.8vw}.spread{display:flex;flex-direction:column;flex:1;justify-content:space-evenly;min-width:0}
+.row{gap:3px;font-size:1em;padding:.36vh 0;color:var(--mut)}
+b{font:bold 1.18em Consolas,monospace;color:#dcfaff}.clip,b,.row span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0}
+.bar{height:clamp(5px,.95vh,13px);margin:.65vh 0;background:repeating-linear-gradient(to right,transparent 0 5px,#071d2c 5px 7px),linear-gradient(90deg,currentColor var(--n),#16465c var(--n))}
+#boost{min-height:0;border-left:1px solid var(--line);padding-left:.65vw;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.9em;gap:1vh}
+#tank{flex:0 0 70%;width:62%;background:repeating-linear-gradient(to top,transparent 0 5px,#071d2c 5px 8px),linear-gradient(to top,currentColor var(--n),#16465c var(--n));position:relative}
+#tank:after{content:'';position:absolute;bottom:20%;left:-22%;width:144%;border-bottom:2px solid var(--b)}
+#power{display:grid;grid-template-columns:repeat(3,1fr);gap:.5vw;flex:1}
+.cell{display:flex;flex-direction:column;justify-content:space-evenly;align-items:center;border:1px solid #24536a;color:var(--mut);font-size:clamp(10px,.97vw,18px);background:#081926}
+.cell.on{background:#30251d;border-color:#986437;color:var(--b)}.cell i{width:74%;height:5%;background:currentColor}.cell b{color:inherit;font-size:1.35em}
+#strip{display:grid;grid-template-columns:16fr 15fr 46fr 23fr;gap:.6vw;min-height:0}
+#strip .panel{padding:.55vw .85vw}label{color:var(--mut)}.big{font-size:clamp(16px,1.85vw,36px)}#g{font-size:clamp(22px,2.6vw,48px)}
+#mission .row{padding:0}#mission b{font-size:1em;flex-shrink:0}#mission span{color:#dcfaff}#mission .row:first-child span{color:var(--a);font-weight:bold}
+#keys{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:.55vw;min-height:94px}
+#keys button{grid-column:span 5;min-height:44px;padding:0 0 0 1vw;font-size:1.03em;color:#9fc3d3;justify-content:center;align-items:flex-start;box-shadow:inset 4px 0 #275264}
+#keys button:nth-child(n+7){grid-column:span 6}
+#keys span{font-size:.9em;margin-top:2px}#keys .lit{color:#64ffac;background:#0b362e;border-color:#39b989;box-shadow:inset 4px 0 #64ffac}
+#keys button:disabled{opacity:.78}#keys button:enabled:active{background:#245164}
+#server{background-color:#061f27;gap:.3vh}#server h3,#fps{color:#60f5b7}#server .row{font-size:.93em}#server .row b{font-size:1.08em}
+.graph{flex:0 0 13%;background:linear-gradient(#16465c 1px,transparent 1px) 0 0/100% 49%;border-bottom:1px solid var(--line)}
+#rates{display:flex;justify-content:space-between;color:var(--mut)}#rates b{display:block;font-size:2em;margin:.35vh 0}
+#stats .row{border-top:1px solid var(--line);padding:1.2vh 0}
+footer{grid-column:1/-1;text-align:center;color:var(--b);min-height:1.4em}
+.person #left{grid-template-rows:53% 1fr 16%}.person #strip{grid-template-columns:1fr;grid-template-rows:30% 1fr}
+#location{flex-direction:row;justify-content:space-between;align-items:center}
+#personal{display:grid;grid-template-columns:repeat(4,1fr);gap:.5vw}
+#personal b{font-size:1.45em}
+@media(orientation:portrait),(max-width:760px){
+ main{height:auto;font-size:clamp(12px,1.75vw,18px)}#dash{display:flex;flex-direction:column;gap:10px}
+ #left,.person #left{grid-template-rows:auto auto auto}#top{grid-template-columns:1fr 1fr;gap:8px}#center{grid-row:1;grid-column:1/-1;height:clamp(280px,44vh,480px)}
+ #system,#right{min-height:240px}.panel{padding:12px}.cell{font-size:1em}
+ #strip{grid-template-columns:1fr 1fr 1fr;gap:6px}.person #strip{grid-template-rows:auto auto}#strip .panel{padding:9px;min-height:64px}#mission{grid-column:1/-1;grid-row:2;gap:4px}
+ #keys{grid-template-columns:repeat(3,1fr);gap:6px}#keys button,#keys button:nth-child(n+7){grid-column:span 1;min-height:57px;padding-left:12px}
+ #server{height:510px}#personal{grid-template-columns:1fr 1fr}#time{display:none}header strong{font-size:1em}#mode{font-size:12px}
+}
+</style>
+<main><header><strong>AETHER IV</strong><small id="mode">平板連線</small><em id="status">PAIR</em><div id="time"></div></header>
+<form id="pair"><h2>連接艦載電腦</h2><small>輸入電腦上方的 8 位配對碼<br>請勿輸入遊戲通行碼</small><input id="pin" aria-label="配對碼" type="password" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" required autocomplete="off"><button>配對</button><p id="error"></p></form>
+<section hidden id="dash">
+<div id="left">
+<div id="top">
+<div class="panel" id="system"><h3 id="sys"></h3><div id="meters"><div id="bars" class="spread"></div><div id="boost">後燃器<div id="tank"></div><b id="pct"></b></div></div></div>
+<div id="center"><div id="name" class="clip"></div><canvas id="dial"></canvas></div>
+<div class="panel" id="right"><h3 id="rhs"></h3><div id="power"></div><div id="env" class="spread"></div></div>
+</div>
+<div id="strip">
+<div class="panel" id="location"></div>
+<div class="panel" id="gearbox"><label>起落架 / GEAR</label><b class="big" id="gear"></b></div>
+<div class="panel" id="gbox"><label>飛行過載</label><b id="g"></b></div>
+<div class="panel" id="mission"></div>
+<div class="panel" id="wallet"><label>帳戶餘額 / aUEC</label><b id="balance" class="big"></b></div>
+</div>
+<div id="keys"></div><div id="personal"></div>
+</div>
+<aside class="panel" id="server">
+<h3>03　/　伺服器與網路</h3><div id="shard"></div>
+<div id="rates"><div>伺服器 FPS<b id="fps"></b></div><div>電腦 FPS<b id="pc"></b></div></div>
+<div class="graph"><canvas id="fpsgraph"></canvas></div><div class="row">−60 s<span>現在</span></div>
+<div class="row">連線延遲<b id="ping" style="color:var(--b)"></b></div>
+<div class="graph"><canvas id="pinggraph"></canvas></div><div class="row">−60 s<span>現在</span></div>
+<div id="stats"></div></aside>
+<footer id="msg"></footer></section></main>
+<script>
+const el=id=>document.getElementById(id),text=(id,v)=>el(id).textContent=v
+let token='',stamp='',busy=false,latest=0,loop
+const keys=[]
+let layout=''
+function syncKeys(d){
+ const order=d.order||d.buttons.map((_,i)=>i)
+ const signature=JSON.stringify(order.map(i=>[i,d.buttons[i][0]]))
+ if(signature===layout)return
+ layout=signature;keys.length=0;el('keys').textContent=''
+ order.forEach(i=>{let b=document.createElement('button');b.disabled=true;b.onclick=()=>control(i);el('keys').append(b);keys[i]=b})
+}
+function lock(){keys.forEach(b=>b.disabled=true)}
+async function api(path,data={}){
+ const c=new AbortController(),tm=setTimeout(()=>c.abort(),2200)
+ try{let r=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Session':token},body:JSON.stringify(data),signal:c.signal,cache:'no-store'})
+ if(!r.ok)throw r.status;return await r.json()}finally{clearTimeout(tm)}
+}
+function draw(d){
+ syncKeys(d)
+ stamp=d.id;latest=Date.now()
+ el('left').style.opacity=el('server').style.opacity='1';detail(d)
+ keys.forEach((b,i)=>{let [k,v,on,lit]=d.buttons[i];b.classList.toggle("lit",!!lit);if(b.dataset.v!==v){b.textContent=k;let n=document.createElement('span');n.textContent=v;b.append(n);b.dataset.v=v}b.disabled=!on||busy})
+}
+async function poll(){
+ if(!token)return
+ try{if(!busy&&!document.hidden){let d=await api('state');if(!busy)draw(d)}}
+ catch(e){lock();data=null;previousDetail="";el('left').style.opacity=el('server').style.opacity='.45';text('status','OFFLINE');text('msg','連線中斷，正在重試');if(e===401){token='';el('dash').hidden=true;el('pair').hidden=false;text('error','請重新配對');return}}
+ loop=setTimeout(poll,200)
+}
+async function control(index){
+ if(!token||busy||keys[index].disabled||Date.now()-latest>1400)return
+ busy=true;lock();text('msg','等待遊戲回報')
+ try{await api('control',{index,id:stamp})}catch(e){text('msg','狀態已變更，請確認後再操作')}finally{busy=false}
+}
+el('pair').onsubmit=async e=>{
+ e.preventDefault();text('error','')
+ try{token=(await api('pair',{pin:el('pin').value})).token;el('pin').value='';el('pair').hidden=true;el('dash').hidden=false;poll()}
+ catch(e){text('error',e===429?'請等一分鐘後再試':e===403?'配對碼不正確':'無法連接電腦')}
+}
+document.addEventListener('visibilitychange',()=>{lock();latest=0})
+const [limbs,torso,shipNodes,edges]=[[[[33, 221, 6, 8, 0], [39, 230, 11, 12, 0], [44, 248, 9, 10, -1], [50, 265, 6, 7, -4], [55, 276, 8, 9, -1], [63, 298, 4, 5, 6], [67, 308, 6, 5, 9], [71, 320, 2, 3, 12]], [[15, 304, 14, 17, 0], [17, 319, 15, 17, 1], [19, 337, 13, 15, 2], [20, 364, 8, 10, 3], [22, 376, 10, 12, -1], [23, 388, 10, 11, -3], [24, 417, 5, 6, -1], [27, 427, 9, 14, 6], [30, 432, 10, 17, 8]]], [[0, 166, 5, 6, 0], [0, 171, 14, 15, 0], [0, 183, 17, 19, 1], [0, 195, 15, 17, 3], [0, 207, 7, 10, 5], [0, 214, 9, 9, 0], [0, 220, 32, 13, 0], [0, 233, 36, 19, 2], [0, 247, 33, 21, 2], [0, 262, 27, 17, 0], [0, 278, 23, 14, 0], [0, 293, 28, 17, 0], [0, 307, 29, 18, -2], [0, 315, 19, 13, -1]], [[0, -90, 0], [18, -24, 3], [22, 51, 2], [0, 72, 0], [0, -23, 25], [0, 41, 21], [102, 48, 0], [90, 62, 0], [47, 44, 7], [36, 76, 1], [32, -2, 3]], [[0, 1], [1, 2], [2, 3], [0, 4], [4, 5], [5, 3], [1, 4], [2, 5], [1, 6], [6, 7], [7, 8], [8, 2], [8, 9], [9, 2], [10, 8], [10, 1], [10, 6], [8, 6]]];
+const cyan='#50eafa',mint='#60f5b7',ice='#dcfaff',gold='#ffbc65',red='#ff655b',mut='#93baca',line='#16465c'
+let data,beat=0,last=0,previousDetail=""
+function node(parent,tag,value,cls,color){
+ const n=document.createElement(tag);n.textContent=value??'';if(cls)n.className=cls;if(color)n.style.color=color;parent.append(n);return n
+}
+function reset(id){const p=el(id);p.textContent='';return p}
+function pair(p,label,value,color){
+ const r=node(p,'div','','row');node(r,'span',label);node(r,'b',value??'—','',color)
+}
+function detail(d){
+ const h=d.hud,p=d.person,a=p?mint:cyan
+ data=d
+ const signature=JSON.stringify([d.mode,d.status,d.message,d.title,d.metrics,d.extra,d.buttons[0][1],d.boostText,d.burning,h])
+ if(previousDetail===signature)return
+ previousDetail=signature
+ document.body.classList.toggle('person',p)
+ document.body.style.setProperty('--a',a)
+ text('name',p?'BIOMETRIC  /  '+d.mode:d.title)
+ text('mode',d.mode+'　/　'+(p?'PERSONNEL':d.mode==='戰鬥'?'TACTICAL':h.master))
+ text('status',d.status);text('msg',h.alert||d.message||(p?'生理監測連線中':'心率　'+h.bpm+' BPM'))
+ el('msg').style.color=h.alert?red:gold
+ for(let id of ['boost','power','gearbox','gbox','wallet','keys'])el(id).hidden=p
+ for(let id of ['env','location','personal'])el(id).hidden=!p
+ text('sys',p?'01　/　生理監測':'01　/　船艦系統')
+ text('rhs',p?'02　/　環境監測':'02　/　能源管理')
+ let bars=reset('bars')
+ for(const [k,v,low] of p?d.metrics:h.gauges){
+  let n=parseFloat(v),col=low?red:!p&&n<25?gold:a
+  let box=node(bars,'div');pair(box,k,v,col)
+  let bar=node(box,'div','','bar',col);bar.style.setProperty('--n',Math.min(100,Math.max(0,n||0))+'%')
+ }
+ if(p){
+  pair(bars,'核心體溫',d.extra[0][1]);pair(bars,'藥物中毒',h.drug)
+  let env=reset('env');for(let [k,v] of h.env)pair(env,k,v,v==='不可呼吸'?red:mint)
+  let loc=reset('location');node(loc,'span',h.location,'clip',mint);node(loc,'span',h.zone,'clip')
+  let person=reset('personal')
+  for(let [k,v] of [['帳戶餘額 / aUEC',h.balance],['今日淨收益 / aUEC',h.gain],['本次遊戲時間',h.elapsed],['犯罪等級',h.crime]]){
+   let box=node(person,'div','','panel');node(box,'label',k);node(box,'b',v,'',k.startsWith('今日')&&v.startsWith('-')?red:ice)
+  }
+ }else{
+  let col=d.boost==null?mut:d.boost<.2?red:d.burning?gold:d.boost===1?mint:cyan
+  el('boost').style.color=el('pct').style.color=col;text('pct',d.boostText)
+  el('tank').style.setProperty('--n',100*(d.boost||0)+'%')
+  let power=reset('power')
+  ;['反應爐','引擎','武器','護盾產生器','護盾發射器','冷卻','維生','重力','感測器'].forEach((k,j)=>{
+   const on=h.power[j],cell=node(power,'div',k,on?'cell on':'cell');node(cell,'i');node(cell,'b',on==null?'—':on?'ON':'OFF')
+  })
+  text('gear',d.buttons[0][1]);text('balance',h.balance);text('g',h.g==null?'—':h.g.toFixed(1)+' G')
+  el('g').style.color=Math.abs(h.g)>=7?red:cyan
+ }
+ const m=reset('mission'),[title,objective,giver,count,time]=h.mission
+ pair(m,title,count);pair(m,objective,'');if(giver||time)pair(m,giver,time,gold)
+ if(!p)pair(m,'今日淨收益 / aUEC',h.gain,h.gain.startsWith('-')?red:mint)
+ const s=h.server||{},shard=reset('shard'),stats=reset('stats')
+ pair(shard,'分流',s.name);pair(shard,'ID',s.id,mut)
+ for(let id of ['fps','pc','ping'])text(id,s[id]??'—')
+ if(s.rows)for(let row of s.rows)pair(stats,...row)
+ else stats.textContent='請開啟 Game Telemetry Debug Info'
+ graphs()
+}
+function surface(id){
+ let c=el(id),w=c.clientWidth,h=c.clientHeight,r=Math.min(devicePixelRatio||1,2)
+ if(c.width!==Math.round(w*r)||c.height!==Math.round(h*r)){c.width=Math.round(w*r);c.height=Math.round(h*r)}
+ let g=c.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);return [g,w,h]
+}
+function graphs(){
+ let samples=data?.hud.server?.history||[]
+ for(let [id,j,col] of [['fpsgraph',1,mint],['pinggraph',2,gold]]){
+  let [g,w,h]=surface(id),max=Math.max(1,...samples.map(r=>r[j]||0)),prev=null
+  g.strokeStyle=g.fillStyle=col;g.lineWidth=2;g.beginPath()
+  for(let r of samples){
+   if(r[j]==null){prev=null;continue}
+   let x=(1-r[0]/60)*(w-4)+2,y=h-3-(h-6)*r[j]/max
+   if(prev==null||prev-r[0]>1)g.moveTo(x,y);else g.lineTo(x,y)
+   prev=r[0];if(!prev)g.fillRect(x-2,y-2,4,4)
+  }
+  g.stroke()
+ }
+}
+function animate(ms){
+ requestAnimationFrame(animate)
+ if(!data||el('dash').hidden||document.hidden)return
+ const d=data,hud=d.hud,t=ms/1000,dt=Math.min(.1,t-last);last=t
+ const [g,w,h]=surface('dial'),pi=Math.PI,full=pi*2
+ const scale=Math.min(w/680,h/610)
+ g.translate(w/2,h*.535);g.scale(scale,scale)
+ function path(points,col,b=1.6){
+  g.beginPath();for(let [x,y] of points)g.lineTo(x,y);g.lineWidth=b;g.strokeStyle=col;g.stroke()
+ }
+ function txt(x,y,s,n,col=ice,max=600){
+  g.fillStyle=col;g.font='bold '+n+'px Consolas, monospace';g.textAlign='center';g.textBaseline='middle';g.fillText(String(s),x,y,max)
+ }
+ function arc(r,start,len,col,b){
+  g.strokeStyle=col;g.lineWidth=b;g.beginPath();g.arc(0,0,r,start,start+len);g.stroke()
+ }
+ if(d.person){
+  const yaw=pi*(1-Math.cos(t*.48))/2,co=Math.cos(yaw),si=Math.sin(yaw),scan=-140*Math.cos(t*.91)
+  function project(x,y,z){let depth=z*co-x*si,k=850/(850-depth);return [(x*co+z*si)*k*1.55,(y-300)*1.32*k+depth*.08-60]}
+  function mesh(rows,sign){
+   let rings=rows.map(([x,y,a,b,z])=>Array.from({length:17},(_,j)=>project(sign*x+a*Math.cos(j*pi/8),y,z+b*Math.sin(j*pi/8))))
+   rings.forEach((ring,i)=>path(ring,Math.abs(rows[i][1]-300-scan)<17?mint:'#339e88'))
+   for(let j=0;j<16;j++)path(rings.map(r=>r[j]),Math.sin(j*pi/8-yaw)<0?'#175149':'#43cdae',1.25)
+  }
+  for(let sign of [1,0,-1])for(let rows of sign?limbs:[torso])mesh(rows,sign)
+  if(co>0)path([[-14,182,12],[0,181,21],[14,182,12],[11,191,15],[-11,191,15],[-14,182,12]].map(p=>project(...p)),ice,2)
+  path([[-162,scan*1.32-60],[162,scan*1.32-60]],mint,2)
+  for(let s of [-1,1])for(let j=0;j<25;j++)path([[s*155,j*14-228],[s*(j%4?163:172),j*14-228]],mut)
+  txt(-250,-104,'PULSE',21,mut);txt(-250,-48,hud.bpm,52,mint);txt(-250,0,'BPM',21,mut)
+  txt(250,-104,'OXYGEN',21,mut);txt(250,-48,d.metrics[1][1],38,d.metrics[1][2]?red:mint,145);txt(250,0,'SpO₂',21,mut)
+  beat=(beat+dt*d.main[0]/60)%1
+  let pts=[]
+  for(let i=0;i<=300;i++){
+   let phase=(i/100+1-beat)%1,y=0
+   for(let [x,a,b] of [[.14,4,.038],[.32,-7,.02],[.36,27,.014],[.4,-11,.02],[.64,6,.065]])y+=a*Math.exp(-(((phase-x)/b)**2))
+   pts.push([i*2-300,189-(d.main[0]?y*1.45:0)])
+  }
+  path(pts,mint,2.5);txt(0,246,'心率動態示意  /  PULSE LINK',20,mut)
+  return
+ }
+ const battle=d.mode==='戰鬥',accent=battle||hud.alert?'#ff7956':cyan
+ for(let r of [170,181,215,252])arc(r,0,full,line,2)
+ for(let j=0;j<120;j++){
+  let a=j*pi/60;path([221,j%5?230:241].map(r=>[r*Math.sin(a),r*Math.cos(a)]),j%5?mut:cyan,2)
+ }
+ for(let j=0;j<3;j++){
+  let a=t*.33+j*full/3;arc(261,a,.58,accent,3);arc(267,a,.06,ice,5);arc(175,-a*1.7+j*full*.9,.35,gold,3)
+ }
+ for(let j=0;j<12;j++)arc(159,j*pi/6,.45,'#18748a',3)
+ for(let j=0;j<4;j++){
+  let n=parseFloat(d.metrics[d.metrics.length===1?0:j]?.[1])||0,a=[-1,1,2,0][j]*pi/2-.725
+  arc(200,a,1.45,line,16);arc(200,a,1.45*Math.min(1,n/100),cyan,16)
+ }
+ for(let s of [-1,1]){
+  txt(s*296,0,d.metrics[s<0?2:3]?.[1]||'',24,cyan,80)
+  for(let y of [-132,132])for(let j=0;j<5;j++){
+   let x=s*(272+j*14);g.globalAlpha=.2+.75*Math.pow(Math.cos(t*2-j*.45),4)
+   path([[x,y-13],[x+s*9,y],[x,y+13]],accent,3)
+  }
+ }
+ g.globalAlpha=1
+ txt(0,110,d.metrics.length===1?d.metrics[0].join(' '):'前 '+d.metrics[0][1]+'  後 '+d.metrics[1][1],19,mut,206)
+ if(!battle){
+  txt(0,-88,hud.master,32,gold);txt(0,-8,d.main[0],105,ice,278);txt(0,65,'VELOCITY  /  m/s',21,cyan);return
+ }
+ txt(0,-126,'可發射 '+hud.ready,19,accent,157)
+ for(let s of [-1,1]){
+  let [label,v]=d.extra[s<0?1:2]
+  txt(s*111,-74,label,17,ice,56);txt(s*111,-47,v??'—',23,v!=null&&v<=5?gold:cyan,61)
+  let angle=.34*Math.sin(t*.82)
+  let pts=shipNodes.map(([x,y,z])=>{let depth=s*x*Math.sin(angle)+z*Math.cos(angle),k=480/(480-depth);return [(s*x*Math.cos(angle)-z*Math.sin(angle))*.77*k,-51+(y*.63-depth*.24)*k]})
+  for(let [i,j] of edges)path([pts[i],pts[j]],i<2?ice:cyan,2)
+ }
+ let scan=-51-50*Math.cos(t*1.36);path([[-82,scan],[82,scan]],'#287a8a')
+ function digits(x,v,col){
+  let str=String(v).replace('%',''),step=Math.min(31,108/str.length)
+  for(let [i,ch] of [...str].entries()){
+   let mask=[63,6,91,79,102,109,125,7,127,111][ch]??64
+   ;[[2,0,18,0],[20,2,20,17],[20,21,20,36],[2,38,18,38],[0,21,0,36],[0,2,0,17],[2,19,18,19]].forEach(([a,b,c,e],j)=>{
+    let xx=x+(i-str.length/2)*step+3
+    path([[xx+a*(step-6)/20,35+b*1.18],[xx+c*(step-6)/20,35+e*1.18]],mask&(1<<j)?col:'#102c3b',3.6)
+   })
+  }
+ }
+ txt(-62,17,'速度 m/s',17);txt(62,17,'船體 %',17);path([[0,12],[0,82]],line,2)
+ digits(-62,d.main[0],cyan);let hp=d.extra[0][1];digits(62,hp,parseFloat(hp)<20?red:parseFloat(hp)<50?gold:ice)
+}
+requestAnimationFrame(animate)
+setInterval(()=>text('time',new Date().toTimeString().slice(0,8)),1000)
+window.addEventListener('resize',graphs)
+</script></html>

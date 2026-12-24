@@ -1,0 +1,57 @@
+﻿AETHER IV   •   1.8.0 Beta   |   Windows x64 免安裝版
+適用 Star Citizen Telemetry SDK 5.0.4
+
+這是獨立開發的免費非官方工具，未獲 RSI 或 Cloud Imperium Games 背書或支援。
+僅供 Star Citizen 免費、非商業用途。使用及分享前請閱讀 Licenses 內的 SDK 條款。
+技術支援及隱私問題請在收到本檔的原始私訊或分享管道直接聯絡提供者，請勿傳送通行碼。
+
+平板連線
+新版平板畫面跟隨電腦切換飛行、戰鬥與人員模式。建議橫向使用，直向可上下捲動。
+AETHER.exe 預設開啟區域網路 HTTP 服務，僅在可信任的私人網路使用。
+若只想在電腦上使用，請改開 DesktopOnly.cmd，這個模式不啟動網頁服務。
+先關閉舊版，避免佔用 8080 埠。電腦和平板應在同一區域網路，無須對外轉送埠。
+請在平板瀏覽器輸入電腦視窗上方顯示的完整網址，再輸入旁邊的 8 位配對碼。
+不要在平板輸入遊戲通行碼。每次程式重開都會換配對碼。重新整理網頁後需重新配對。
+配對的裝置可接收飛行、護盾、反制措施或生理數值，也可用十一個控制鍵操作飛船。
+第一排為起落架、全部艙門、VTOL、飛船燈光、雷達 PING、SCM / NAV。
+第二排為耦合飛行、G-SAFE、交錯射擊、引擎、總電源。可用性依船型、座位和遊戲而定。
+飛行與戰鬥頁達到 7 G 時數值變紅，超過 7 G 持續五秒會有語音提醒。
+電腦與平板的飛行、戰鬥兩頁共用起落架、任務、收益和能源資訊，中央圓環依模式切換。
+中文語音使用隨附的 Hanhan 音檔，免上網合成。
+HTTP 傳輸未加密。不要分享配對碼或帶有配對碼的截圖。關閉程式即可中止所有連線。
+程式優先使用 Wi-Fi 私人 IPv4 位址。多張網卡時請確認顯示的位址與平板網路相通。若防火牆詢問，僅允許私人網路。
+找不到可用的私人 IPv4 或 8080 已被占用時，仍可使用電腦版。
+
+啟動
+1. 先把整個 ZIP 解壓到自己有寫入權限的資料夾。保留 _internal 和 Licenses。
+2. 雙擊 AETHER.exe。優先使用副螢幕，單螢幕會使用主畫面。無須安裝 Python。
+3. 初始為模擬預覽。按「切換預覽」切換飛行、戰鬥及人員畫面。
+4. 在同一台電腦啟動遊戲，進入 Options → Comms, FOIP, VR & Head Tracking。
+5. 開啟 Game Telemetry，保留 Local Only。在 AETHER 的「連線設定」輸入遊戲提供的
+   Game Telemetry Passphrase。這不是 RSI 帳號密碼。重開程式後須重新輸入。
+6. 要使用控制鍵才需開啟 Game Telemetry Actions。要看效能才需開啟 Game Telemetry Debug Info。
+   設定變更後請重新連線。電源鍵單擊即發送操作，建議先在機庫內測試。
+
+伺服器監控
+飛行、戰鬥與人員頁右側顯示分流、網路及效能。請開啟 Game Telemetry Debug Info。折線圖只保留最近 60 秒，不寫入檔案。
+
+生理警報
+在電腦版「連線設定」中分別輸入生命值、血氧、飽食度和水分的警報百分比。
+四項預設均為 50%，範圍 0 至 100 的整數。輸入後自動儲存，可直接關閉視窗，無須重新連線。
+低於門檻時人員頁及平板對應數值轉紅，等於門檻不警報。0% 可停用單項警報。
+開啟中文語音時，實機每項跌破時各提醒一次，同項語音間隔至少 30 秒。
+模擬預覽只顯示顏色。設定儲存在 EXE 旁的 vitals.json，關閉後刪除可回復預設。
+
+資料與限制
+本程式向本機遊戲 127.0.0.1:2942 讀取自身角色、飛船、任務及效能資料，
+在本機繪製儀表、發出語音警報，僅依玩家點擊送出操作。無雲端服務或第三方資料接收者。
+通行碼只在執行時使用。首次取得角色及餘額後，程式在 EXE 旁建立 daily.json，
+記錄日期、玩家名稱雜湊及當日首次餘額，用於計算今日淨變化。下一個使用日重新記錄。
+關閉程式後可刪除此檔清除記錄。分享給朋友請傳原始 ZIP，勿重新壓縮用過的資料夾。
+遊戲更新可能改變 API。可用資料依船型、座位和遊戲狀態而異；戰鬥切換可能因碰撞觸發。
+人體及心率動畫為示意。無法取得個別部位耐久及完整武器庫存。沒有遊戲時可離線預覽。
+
+SDK attribution
+Includes Python bindings generated from unmodified Star Citizen SDK 5.0.4 protocol definitions.
+AETHER adds its own local client, dashboard, signal processing, controls and audio alerts.
+This independent project is neither endorsed nor supported by RSI or Cloud Imperium Games.
