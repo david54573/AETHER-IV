@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>AETHER IV · Tablet</title>
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>AETHER IV 1.9 · Tablet</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 34%,#0c2b3c,transparent 68%),#030e19;color:#dcfaff;font:17px system-ui,sans-serif;--a:#50eafa;--b:#ffbc65}
 main{width:min(96%,1180px);margin:auto;padding:2vh 1vw}header,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}header{border-bottom:1px solid #286075;padding:10px 0 18px}strong{letter-spacing:.24em;color:var(--a)}small,footer{font-size:14px;color:#8cb7c6}em{color:var(--b);font: bold 16px monospace}
@@ -51,14 +51,16 @@ footer{grid-column:1/-1;text-align:center;color:var(--b);min-height:1.4em}
  #keys{grid-template-columns:repeat(3,1fr);gap:6px}#keys button,#keys button:nth-child(n+7){grid-column:span 1;min-height:57px;padding-left:12px}
  #server{height:510px}#personal{grid-template-columns:1fr 1fr}#time{display:none}header strong{font-size:1em}#mode{font-size:12px}
 }
+#where{position:absolute;top:calc(1% + 1.6em);width:96%;left:2%;text-align:center;color:var(--a);font-size:1em}
+body:not(.person) #dial{top:2em;height:calc(100% - 2em)}
 </style>
-<main><header><strong>AETHER IV</strong><small id="mode">平板連線</small><em id="status">PAIR</em><div id="time"></div></header>
+<main><header><strong>AETHER 1.9</strong><small id="mode">平板連線</small><em id="status">PAIR</em><div id="time"></div></header>
 <form id="pair"><h2>連接艦載電腦</h2><small>輸入電腦上方的 8 位配對碼<br>請勿輸入遊戲通行碼</small><input id="pin" aria-label="配對碼" type="password" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" required autocomplete="off"><button>配對</button><p id="error"></p></form>
 <section hidden id="dash">
 <div id="left">
 <div id="top">
 <div class="panel" id="system"><h3 id="sys"></h3><div id="meters"><div id="bars" class="spread"></div><div id="boost">後燃器<div id="tank"></div><b id="pct"></b></div></div></div>
-<div id="center"><div id="name" class="clip"></div><canvas id="dial"></canvas></div>
+<div id="center"><div id="name" class="clip"></div><div id="where" class="clip"></div><canvas id="dial"></canvas></div>
 <div class="panel" id="right"><h3 id="rhs"></h3><div id="power"></div><div id="env" class="spread"></div></div>
 </div>
 <div id="strip">
@@ -137,6 +139,17 @@ function detail(d){
  previousDetail=signature
  document.body.classList.toggle('person',p)
  document.body.style.setProperty('--a',a)
+ el('where').hidden=p
+ if(!p){
+  const place=el('where'),path=h.location||'位置未知'
+  place.title=path
+  let parts=Array.from(path)
+  place.textContent='所在位置  /  '+path
+  while(parts.length && place.scrollWidth>place.clientWidth){
+   parts.splice(0,Math.min(5,parts.length))
+   place.textContent='所在位置  /  …'+parts.join('')
+  }
+ }
  text('name',p?'BIOMETRIC  /  '+d.mode:d.title)
  text('mode',d.mode+'　/　'+(p?'PERSONNEL':d.mode==='戰鬥'?'TACTICAL':h.master))
  text('status',d.status);text('msg',h.alert||d.message||(p?'生理監測連線中':'心率　'+h.bpm+' BPM'))
@@ -288,5 +301,5 @@ function animate(ms){
 }
 requestAnimationFrame(animate)
 setInterval(()=>text('time',new Date().toTimeString().slice(0,8)),1000)
-window.addEventListener('resize',graphs)
+window.addEventListener('resize',()=>{if(data){previousDetail='';detail(data)}})
 </script></html>

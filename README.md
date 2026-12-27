@@ -1,10 +1,12 @@
 # AETHER IV
 
-**Star Citizen 雙螢幕儀表板 · Windows x64 · 繁體中文 · v1.8.0 Beta**
+**Star Citizen 雙螢幕儀表板 · Windows x64 · 繁體中文 · v1.9.0 Beta**
 
-[下載免安裝版](https://github.com/david54573/AETHER-IV/releases/tag/v1.8.0) · [完整操作說明](Guide.txt) · [English](#english)
+[下載免安裝版](https://github.com/david54573/AETHER-IV/releases/tag/v1.9.0) · [完整操作說明](Guide.txt) · [更新說明](CHANGELOG.md) · [English](#english)
 
 把飛行與角色資訊放到副螢幕，或用同一個私人網路內的平板查看狀態、操作飛船。
+
+**1.9 新功能**　飛行與戰鬥畫面新增目前位置，減少後燃器就緒與躍遷時的推進器語音提醒。
 
 | 畫面 | 主要資訊 |
 | --- | --- |

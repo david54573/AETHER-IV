@@ -22,7 +22,7 @@ def monitors():
  u.EnumDisplayMonitors(None,None,read,0)
  return result
 r=tk.Tk()
-r.title('AETHER IV   /   1.8.0 Beta   •   SC SDK 5.0.4')
+r.title('AETHER IV   /   1.9.0 Beta   •   SC SDK 5.0.4')
 screens=monitors()
 _,mx,my,mw,mh=next((m for m in screens if not m[0]),screens[0] if screens else (True,0,0,r.winfo_screenwidth(),r.winfo_screenheight()))
 r.geometry(f'{int(mw*.85)}x{int(mh*.8)}+{mx+mw//15}+{my+mh//15}')
@@ -148,24 +148,27 @@ def propulsion(f,t,e):
  m=v.master_mode.mode
  val=reserve(i)
  if not flight_memory or flight_memory[0]!=key or t-flight_memory[1]>3:
-  flight_memory=(key,t,m,None,False)
- _,_,prev_mode,prev_val,low=flight_memory
+  flight_memory=(key,t,m,None,False,False)
+ _,_,prev_mode,prev_val,low,below80=flight_memory
  def play(k):
   if voice:sounds.put((e,k))
  if m==1 and prev_mode in (2,3):play('nav_enter')
  if m==2 and prev_mode==1:play('nav_exit')
  if val is not None:
+  if val<.8:below80=True
   if val==0:
    low=True
    if prev_val is not None and prev_val>0:play('boost_off')
   elif val<.2 and not low:
    low=True;play('boost_hot')
   elif val==1 and prev_val is not None and prev_val<1:
-   low=False;play('boost_ready')
+   low=False
+   if below80:play('boost_ready')
+   below80=False
   elif val>.2 and low:
    low=False;play('boost_available')
   prev_val=val
- flight_memory=(key,t,m or prev_mode,prev_val,low)
+ flight_memory=(key,t,m or prev_mode,prev_val,low,below80)
 g_run=None
 def sustained_g(f,t,e):
  global g_run
@@ -191,7 +194,7 @@ def sound_current(k):
   return bool(run_state and run_state[3] and time.monotonic()-run_state[2]<1 and abs(v.flight.instruments.g_meter.current)>7)
  if k=='nav_enter':return v.master_mode.mode==1
  if k=='nav_exit':return v.master_mode.mode==2
- if k in ('shield','rear') and v.master_mode.mode==1:return False
+ if k in ('shield','rear','thr') and v.master_mode.mode==1:return False
  if k.startswith('boost_'):
   i=v.flight.instruments;x=reserve(i)
   if x is None:return False
@@ -235,8 +238,9 @@ def detect(f,t):
  direct={3:'戰鬥操作',4:'砲塔操作',5:'飛彈操作'}.get(op)
  return why or direct or (event[2]+'  ·  '+str(math.ceil(event[1]-t))+' s' if event[0]==key and t<event[1] else '')
 extra={'missile':'飛彈來襲','critical':'船體危急','rear':'後盾失效','decoy':'熱誘彈不足','empty':'熱誘彈耗盡','noise':'干擾彈耗盡','wpn':'武器嚴重警示','thr':'推進異常','cool':'冷卻異常'}
+thr_nav_muted=False
 def tactical(f,t):
- global weapon_watch
+ global weapon_watch,thr_nav_muted
  snapshot=weapon_watch
  key,seen,start,clear,reported=snapshot
  ship=f.vehicle.state
@@ -247,12 +251,14 @@ def tactical(f,t):
    if voice:sounds.put((epoch,'wpn'))
  else:latched.discard('wpn')
  v=f.vehicle.state;w=f.weapons;ann=v.annunciators
+ if thr_nav_muted and v.master_mode.mode!=1:latched.discard('thr')
+ thr_nav_muted=v.master_mode.mode==1 and ann.thr>=3
  n=ammo(w,1)
  for k,on in [('missile',t<recent_missile),('critical',v.HasField('health') and v.health<.2),('rear',v.master_mode.mode!=1 and v.power.shield_generators and len(v.shields.faces)>=2 and v.shields.faces[1]<=0),('empty',n==0),('decoy',n!=None and 0<n<=5),('noise',ammo(w,2)==0),('thr',ann.thr>=3),('cool',ann.cool>=3)]:
   if not on:latched.discard(k)
   elif k not in latched:
    latched.add(k)
-   if voice and t>=cool.get(k,0):
+   if voice and t>=cool.get(k,0) and not (k=='thr' and thr_nav_muted):
     cool[k]=t+(5 if k=='missile' else 30);sounds.put((epoch,k))
 
 mode='待機'
@@ -408,6 +414,8 @@ def sample():
  for g,n in zip([a.health,a.oxygen,a.hunger,a.thirst],[98,99,76,62]):g.current=n;g.max=100
  a.body_temperature.current=36.7;a.gravity=1;a.heart_rate=74;f.actor.state.uec_balance=1258400
  d=f.game.debug;d.fps=87;d.server.fps=27;d.network.ping_ms=43
+ if preview!=2:
+  for place in ('Stanton','Hurston','Lorville'):f.actor.state.location.hierarchy.add(display_name=place)
  if preview==2:personnel.mock(f);f.ClearField('vehicle');f.actor.state.locomotion=1
  else:f.actor.state.locomotion=3
  if preview==1:
@@ -420,6 +428,16 @@ def sample():
  return f
 web=None
 banner=''
+def location_path(loc):
+ return ' › '.join(o.display_name or o.id for o in loc.hierarchy if o.display_name or o.id)[-140:] or '位置未知'
+
+def location_label(path):
+ width=0
+ for j,ch in enumerate(reversed(path)):
+  width+=1 if ch.isascii() else 2
+  if width>44:return '…'+path[-j:]
+ return path
+
 def tablet_hud(f,ok,walking):
  v=f.vehicle.state;i=v.flight.instruments;st=f.actor.state;d=f.game.debug
  a=f.actor.vitals;env=f.actor.environment;loc=st.location
@@ -435,7 +453,7 @@ def tablet_hud(f,ok,walking):
   remaining=math.ceil(task.ends_at_unix_ms/1000-time.time()) if task.HasField('ends_at_unix_ms') else None
   mission=[task.title[:100] or '追蹤任務',task.current_objective.text[:160] or '等待目標更新',task.giver_name[:60],
    f'{task.objectives_completed} / {task.objectives_total}' if task.objectives_total else '',personnel.clock(remaining) if remaining is not None else '無時限']
- hud=dict(mission=mission,balance=f'{st.uec_balance:,}' if f.actor.HasField('state') else '—',gain=f'{gain:+,}' if gain is not None else '—',
+ hud=dict(location=location_path(loc),mission=mission,balance=f'{st.uec_balance:,}' if f.actor.HasField('state') else '—',gain=f'{gain:+,}' if gain is not None else '—',
   bpm=round(a.heart_rate) if f.actor.HasField('vitals') else '—',alert=' / '.join(({**extra,**{k:n+'偏低' for k,n in vitals.names.items()},'hull':'船體受損','shield':'護盾過低','fuel':'燃料不足'}).get(k,'') for k in sorted(latched)).strip(' /'))
  if f.game.HasField('debug'):
   n=d.network;s=d.server;net=d.HasField('network');server=d.HasField('server')
@@ -446,7 +464,7 @@ def tablet_hud(f,ok,walking):
  if walking:
   has=f.actor.HasField('environment')
   hud.update(elapsed=personnel.clock(elapsed) if elapsed is not None else '—',crime=st.crime_stat if f.actor.HasField('state') else '—',
-   location=' › '.join(o.display_name or o.id for o in loc.hierarchy)[-140:] or '位置未知',zone=loc.jurisdiction.display_name,
+   zone=loc.jurisdiction.display_name,
    drug={0:'無',1:'輕微',2:'中毒',3:'過量'}.get(a.intoxication_level,'—'),
    env=[['外部溫度',f'{env.external_temperature:.1f} °C' if has else '—'],['大氣壓力',f'{a.pressure:.2f} atm'],['當地重力',f'{a.gravity:.2f} G'],['輻射率',f'{env.ambient_radiation_rate:.4g}' if has else '—'],['呼吸', '可呼吸' if env.breathable_atmosphere else '不可呼吸' if has else '—'],['停火區',('區內' if loc.armistice_zone else '區外') if st.HasField('location') else '—']])
  else:
@@ -581,7 +599,8 @@ def draw():
    txt(x+54,y+75,'ON' if on else 'OFF' if bits else dash,22,color)
  dial_scale=.775
  dial_y=397
- txt(800,152,(('EVA  /  LIFE SUPPORT' if motion==2 else 'BIOMETRIC  /  LINK') if walking else v.name or 'STANDBY')[:32],22)
+ txt(800,169,'所在位置  /  '+location_label(location_path(f.actor.state.location)),16,cyan)
+ txt(800,139,(('EVA  /  LIFE SUPPORT' if motion==2 else 'BIOMETRIC  /  LINK') if walking else v.name or 'STANDBY')[:32],22)
  dial=True
  def arc(rad,start,length,col,b):
   c.create_arc(*pts(800-rad,460-rad,800+rad,460+rad),start=start,extent=length,outline=col,width=max(1,b*s),style='arc')
@@ -779,6 +798,7 @@ if '--test' in sys.argv:
    assert any(c.itemcget(obj,'text')=='8.5 G' and c.itemcget(obj,'fill')=='#ff4545' for obj in c.find_all() if c.type(obj)=='text')
   info=request('/state',{},token)
   assert 'server' in info['hud'] and 'mission' in info['hud']
+  if preview!=2:assert 'Lorville' in info['hud']['location']
   if preview==1:assert info['hud']['g']==8.5 and info['hud']['ready']=='3/5'
   if preview==2:assert len(info['hud']['env'])==6
   assert info['mode']==expected and len(info['buttons'])==11 and info['order']==list(order) and [b[0] for b in info['buttons']]==titles
@@ -793,5 +813,3 @@ else:
 
 
 if web:web.close()
-
-
