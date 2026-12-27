@@ -11,3 +11,5 @@ vitals.json
 build/
 dist/
 *.spec
+
+stops.json

@@ -1,4 +1,4 @@
-﻿from collections import deque
+from collections import deque
 import math
 
 class History:
@@ -81,4 +81,3 @@ def render(f,t,txt,stroke,panel):
         yy=661+j*48
         stroke(x,yy-23,end,yy-23,col=grid)
         txt(x,yy,label,16,soft,'w');txt(end,yy,value,15 if len(value)>15 else 17,ice,'e')
-

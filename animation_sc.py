@@ -56,4 +56,3 @@ def trail(t,j):
 
 def blend(start,end,k):
     return '#'+''.join(f'{round(a+(b-a)*k):02x}' for a,b in zip(bytes.fromhex(start[1:]),bytes.fromhex(end[1:])))
-

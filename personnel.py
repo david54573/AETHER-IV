@@ -1,3 +1,4 @@
+import sys
 from animation_sc import blend
 import diagnostics_sc
 import vitals
@@ -52,8 +53,7 @@ class Record:
             gain=a.uec_balance-self.start
         self.state=(self.contract,gain,self.elapsed)
 
-import sys
-record=Record(Path(sys.executable if getattr(sys,'frozen',False) else __file__).with_name('daily.json'))
+record=Record(Path(sys.executable if getattr(sys,"frozen",False) else __file__).with_name('daily.json'))
 demo_end=time.time()+2700
 def mock(f):
     a=f.actor.state
@@ -77,7 +77,8 @@ def turn_angle(seconds):
     return math.pi*.5*(1-math.cos(seconds*math.pi/8))
 beat=last_beat=0.0
 def render(f,demo,mode,t,txt,stroke,panel,btn,other,mute,voice,note):
-    diagnostics_sc.render(f,t,txt,stroke,panel)
+    import stops
+    stops.sidebar(f,mode,t,txt,stroke,panel,diagnostics_sc)
     # Compress the left panel grid while preserving the height of its text.
     original_text,original_line,original_panel=txt,stroke,panel
     def left(x):return 40+(x-40)*.775
@@ -105,8 +106,8 @@ def render(f,demo,mode,t,txt,stroke,panel,btn,other,mute,voice,note):
     for j,(name,g) in enumerate(zip(['生命值','血氧','飽食度','水分'],[a.health,a.oxygen,a.hunger,a.thirst])):
         y=219+57*j
         v=g.current/g.max if g.max>0 else None
-        color=red if vitals.low(tuple(vitals.names)[j],g) else mint
-        txt(68,y,name,19,color if color==red else white,'w');txt(442,y,vitals.display(g),23,color,'e')
+        color=vitals.gauge_color(tuple(vitals.names)[j],g) or mint
+        txt(68,y,name,19,color if color!=mint else white,'w');txt(442,y,vitals.display(g),23,color,'e')
         for k in range(34):stroke(68+11*k,y+21,76+11*k,y+21,col=color if v!=None and k<round(34*v) else grid,b=6)
     for j,(k,value) in enumerate([('核心體溫',f'{a.body_temperature.current:.1f} °C' if a.HasField('body_temperature') else '—'),('藥物中毒', {0:'無',1:'輕微',2:'中毒',3:'過量'}.get(a.intoxication_level,'—'))]):
         txt(68,456+j*49,k,19,white,'w');txt(442,456+j*49,value,21,amber if j and a.intoxication_level else mint,'e')
@@ -164,8 +165,8 @@ def render(f,demo,mode,t,txt,stroke,panel,btn,other,mute,voice,note):
             x=800+sign*131;y=175+10*k
             stroke(x,y,x+sign*(15 if k%4==0 else 6),y,col=soft if k%4==0 else grid)
     stroke(647,scan,953,scan,col=mint,b=2)
-    txt(552,272,'PULSE',16,soft);txt(552,318,f'{a.heart_rate:.0f}',45,mint);txt(552,355,'BPM',16,soft)
-    txt(1045,272,'OXYGEN',16,soft);txt(1045,318,vitals.display(a.oxygen),28,red if vitals.low('oxygen',a.oxygen) else mint);txt(1045,355,'SpO₂',16,soft)
+    txt(552,272,'PULSE',16,soft);txt(552,318,f'{a.heart_rate:.0f}',45,vitals.pulse_color(a.heart_rate) or mint);txt(552,355,'BPM',16,soft)
+    txt(1045,272,'OXYGEN',16,soft);txt(1045,318,vitals.display(a.oxygen),28,vitals.gauge_color('oxygen',a.oxygen) or mint);txt(1045,355,'SpO₂',16,soft)
     # Integrate frequency so a new heart rate never jumps the waveform.
     global beat,last_beat
     beat=(beat+min(.1,max(0,t-last_beat))*a.heart_rate/60)%1
@@ -175,10 +176,10 @@ def render(f,demo,mode,t,txt,stroke,panel,btn,other,mute,voice,note):
         phase=(j/100-beat)%1
         y=sum(h*math.exp(-((phase-x)/width)**2) for x,h,width in [(.14,4,.038),(.32,-7,.02),(.36,27,.014),(.4,-11,.02),(.64,6,.065)]) if a.heart_rate else 0
         wave.extend((515+j*1.9,484-y))
-    stroke(*wave,col=mint,b=2)
+    stroke(*wave,col=vitals.pulse_color(a.heart_rate) or mint,b=2)
     txt(800,526,'心率動態示意   /   PULSE LINK',15,soft)
     panel(40,563,1520,65)
-    path='   ›   '.join(o.display_name or o.id for o in loc.hierarchy)
+    path='   ›   '.join(stops.station.local(o.display_name or o.id) for o in loc.hierarchy)
     txt(68,595,'所在位置',19,mint,'w');txt(200,595,fit(path,49,True) or '位置未知',21,white,'w')
     txt(1532,595,fit(loc.jurisdiction.display_name,25) or '管轄區未知',18,soft,'e')
     panel(40,644,1520,135)
@@ -200,4 +201,3 @@ def render(f,demo,mode,t,txt,stroke,panel,btn,other,mute,voice,note):
     if demo:btn(888,816,151,'切換預覽',other)
     btn(1052,816,166,'中文語音  '+('ON' if voice else 'OFF'),mute)
     original_text(800,929,note,18,amber if note else mint)
-

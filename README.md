@@ -1,19 +1,19 @@
 # AETHER IV
 
-**Star Citizen 雙螢幕儀表板 · Windows x64 · 繁體中文 · v1.9.0 Beta**
+**Star Citizen 雙螢幕儀表板 · Windows x64 · 繁體中文 · v2.0.0 Beta**
 
-[下載免安裝版](https://github.com/david54573/AETHER-IV/releases/tag/v1.9.0) · [完整操作說明](Guide.txt) · [更新說明](CHANGELOG.md) · [English](#english)
+[下載免安裝版](https://github.com/david54573/AETHER-IV/releases/tag/v2.0.0) · [完整操作說明](Guide.txt) · [更新說明](CHANGELOG.md) · [English](#english)
 
 把飛行與角色資訊放到副螢幕，或用同一個私人網路內的平板查看狀態、操作飛船。
 
-**1.9 新功能**　飛行與戰鬥畫面新增目前位置，減少後燃器就緒與躍遷時的推進器語音提醒。
+**2.0 新功能**　飛行和戰鬥時自動顯示站點資訊。最近六筆到訪可清空、屏蔽或解除屏蔽。新增生理數值漸變與登船語音檢查。
 
 | 畫面 | 主要資訊 |
 | --- | --- |
 | 飛行 | 速度、護盾、起落架、G 力、後燃器、九項能源狀態 |
 | 戰鬥 | 七段式速度與船體健康度、可發射武器、熱誘彈與干擾彈 |
 | 人員 | 生命值、血氧、飽食度、水分、心率與環境 |
-| 共用 | 追蹤任務、今日淨收益、伺服器 FPS 與網路延遲曲線 |
+| 共用 | 追蹤任務、今日淨收益、最近到訪、伺服器狀態或站點示意圖 |
 
 ## 開始使用
 
@@ -26,11 +26,13 @@
 
 ## 隱私與支援
 
-平板使用未加密的區域網路 HTTP，請勿對外開放 8080 埠。遊戲通行碼只在記憶體中使用。daily.json 保存日期、角色名稱雜湊與當日初始餘額，vitals.json 保存警報門檻。請勿上傳這些檔案、配對碼、通行碼或未遮蔽的截圖。
+平板使用未加密的區域網路 HTTP，請勿對外開放 8080 埠。遊戲通行碼只在記憶體中使用。daily.json 保存日期、角色名稱雜湊與當日初始餘額，vitals.json 保存警報門檻，stops.json 保存到訪紀錄和屏蔽清單。請勿上傳這些檔案、配對碼、通行碼或未遮蔽的截圖。
 
 [支援與隱私問題](https://github.com/david54573/AETHER-IV/issues) 請只提供不含個資的問題摘要。
 
 ## English
+
+Version 2.0 adds station guides, six recent visits, location blocking, vital sign gradients and boarding alerts. Keep stops.json private.
 
 A free Windows x64 companion dashboard for Star Citizen with a Traditional Chinese interface, Mandarin alerts and an optional tablet HUD. It is an independent project, neither endorsed nor supported by RSI or Cloud Imperium Games.
 

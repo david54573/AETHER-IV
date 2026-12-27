@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>AETHER IV 1.9 · Tablet</title>
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>AETHER IV 2.0 · Tablet</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 34%,#0c2b3c,transparent 68%),#030e19;color:#dcfaff;font:17px system-ui,sans-serif;--a:#50eafa;--b:#ffbc65}
 main{width:min(96%,1180px);margin:auto;padding:2vh 1vw}header,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}header{border-bottom:1px solid #286075;padding:10px 0 18px}strong{letter-spacing:.24em;color:var(--a)}small,footer{font-size:14px;color:#8cb7c6}em{color:var(--b);font: bold 16px monospace}
@@ -53,8 +53,27 @@ footer{grid-column:1/-1;text-align:center;color:var(--b);min-height:1.4em}
 }
 #where{position:absolute;top:calc(1% + 1.6em);width:96%;left:2%;text-align:center;color:var(--a);font-size:1em}
 body:not(.person) #dial{top:2em;height:calc(100% - 2em)}
+#server{position:relative}#server.map>*:not(canvas){display:none}
+#sidebar{display:grid;grid-template-rows:62% 37%;gap:1%;min-height:0;min-width:0}
+#sidebar #server{height:auto;min-height:0;font-size:min(1.06vw,1.73vh);padding:.6vw}
+#stats .row{padding:.38vh 0}#server .graph{flex-basis:10%}
+#stops{padding:.45vw .85vw;min-height:0;font-size:min(1.1vw,1.9vh)}
+#stopRows{display:flex;flex-direction:column;justify-content:space-evenly;flex:1}
+#stopRows .row{padding:0}#stopRows b{font-size:.94em;flex:none;color:var(--mut)}
+#stopRows .row{padding:0 .25em;line-height:1.3}
+#stopRows .landed{box-shadow:inset 0 0 0 1.5px #60f5b7;color:#60f5b7}
+#stopTitle{font-size:.96em;padding-bottom:.25vh}
+#clearStops{padding:0;min-height:36px;height:5vh;max-height:48px;border-radius:4px}
+#stopRows .row{line-height:1.22}
+@media(orientation:portrait),(max-width:760px){#sidebar{height:750px}#sidebar #server,#sidebar #stops{font-size:14px;padding:12px}}
+#stopRows button,#blockedRows button,#blockSettings{width:auto;padding:0 .4em;font-size:inherit;line-height:1.6;border-radius:3px;flex:none;color:var(--b)}
+#stopRows .row{min-height:23px;gap:3px}#stopRows{min-height:0;overflow-y:auto;justify-content:flex-start}
+#stopRows .row{flex:1}#stopRows b{margin-left:auto;font-size:.84em}
+#blockDialog{background:#071d2c;color:var(--a);border:1px solid var(--a);width:min(90vw,440px);max-height:75vh}
+#blockDialog::backdrop{background:#000a}#blockedRows .row{padding:10px 0}
+#blockSettings{margin-left:auto;color:var(--a)}
 </style>
-<main><header><strong>AETHER 1.9</strong><small id="mode">平板連線</small><em id="status">PAIR</em><div id="time"></div></header>
+<main><header><strong>AETHER 2.0</strong><small id="mode">平板連線</small><em id="status">PAIR</em><div id="time"></div></header>
 <form id="pair"><h2>連接艦載電腦</h2><small>輸入電腦上方的 8 位配對碼<br>請勿輸入遊戲通行碼</small><input id="pin" aria-label="配對碼" type="password" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" required autocomplete="off"><button>配對</button><p id="error"></p></form>
 <section hidden id="dash">
 <div id="left">
@@ -72,14 +91,15 @@ body:not(.person) #dial{top:2em;height:calc(100% - 2em)}
 </div>
 <div id="keys"></div><div id="personal"></div>
 </div>
-<aside class="panel" id="server">
+<div id="sidebar"><aside class="panel" id="server"><canvas hidden id="station"></canvas>
 <h3>03　/　伺服器與網路</h3><div id="shard"></div>
 <div id="rates"><div>伺服器 FPS<b id="fps"></b></div><div>電腦 FPS<b id="pc"></b></div></div>
 <div class="graph"><canvas id="fpsgraph"></canvas></div><div class="row">−60 s<span>現在</span></div>
 <div class="row">連線延遲<b id="ping" style="color:var(--b)"></b></div>
 <div class="graph"><canvas id="pinggraph"></canvas></div><div class="row">−60 s<span>現在</span></div>
-<div id="stats"></div></aside>
+<div id="stats"></div></aside><section class="panel" id="stops"><div class="row"><h3 id="stopTitle"></h3><button id="blockSettings">設定</button></div><div id="stopRows"></div><button type="button" id="clearStops" disabled>清空</button></section></div>
 <footer id="msg"></footer></section></main>
+<dialog id="blockDialog"><h3>地點屏蔽清單</h3><div id="blockedRows"></div><button id="blockClose">關閉</button></dialog>
 <script>
 const el=id=>document.getElementById(id),text=(id,v)=>el(id).textContent=v
 let token='',stamp='',busy=false,latest=0,loop
@@ -92,7 +112,24 @@ function syncKeys(d){
  layout=signature;keys.length=0;el('keys').textContent=''
  order.forEach(i=>{let b=document.createElement('button');b.disabled=true;b.onclick=()=>control(i);el('keys').append(b);keys[i]=b})
 }
-function lock(){keys.forEach(b=>b.disabled=true)}
+el('blockSettings').onclick=()=>el('blockDialog').showModal()
+el('blockClose').onclick=()=>el('blockDialog').close()
+async function toggleBlock(place,hide){
+ if(!token||busy)return
+ busy=true
+ try{await api('block-stop',{place,hide,id:stamp})}
+ catch{ text('msg','無法變更屏蔽，請確認連線') }
+ finally{busy=false}
+}
+let visitSignature=''
+el('clearStops').onclick=async()=>{
+ if(busy||!token)return
+ busy=true;el('clearStops').disabled=true
+ try{await api('clear-stops',{id:stamp})}
+ catch(e){text('msg','清空失敗，請確認連線及存檔狀態')}
+ finally{busy=false;previousDetail=""}
+}
+function lock(){el('clearStops').disabled=true;keys.forEach(b=>b.disabled=true)}
 async function api(path,data={}){
  const c=new AbortController(),tm=setTimeout(()=>c.abort(),2200)
  try{let r=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Session':token},body:JSON.stringify(data),signal:c.signal,cache:'no-store'})
@@ -153,14 +190,14 @@ function detail(d){
  text('name',p?'BIOMETRIC  /  '+d.mode:d.title)
  text('mode',d.mode+'　/　'+(p?'PERSONNEL':d.mode==='戰鬥'?'TACTICAL':h.master))
  text('status',d.status);text('msg',h.alert||d.message||(p?'生理監測連線中':'心率　'+h.bpm+' BPM'))
- el('msg').style.color=h.alert?red:gold
+ el('msg').style.color=h.alert?red:(!p&&!d.message&&h.pulseColor)||gold
  for(let id of ['boost','power','gearbox','gbox','wallet','keys'])el(id).hidden=p
  for(let id of ['env','location','personal'])el(id).hidden=!p
  text('sys',p?'01　/　生理監測':'01　/　船艦系統')
  text('rhs',p?'02　/　環境監測':'02　/　能源管理')
  let bars=reset('bars')
- for(const [k,v,low] of p?d.metrics:h.gauges){
-  let n=parseFloat(v),col=low?red:!p&&n<25?gold:a
+ for(const [k,v,low,tint] of p?d.metrics:h.gauges){
+  let n=parseFloat(v),col=p?(tint||mint):low?red:n<25?gold:a
   let box=node(bars,'div');pair(box,k,v,col)
   let bar=node(box,'div','','bar',col);bar.style.setProperty('--n',Math.min(100,Math.max(0,n||0))+'%')
  }
@@ -186,6 +223,29 @@ function detail(d){
  const m=reset('mission'),[title,objective,giver,count,time]=h.mission
  pair(m,title,count);pair(m,objective,'');if(giver||time)pair(m,giver,time,gold)
  if(!p)pair(m,'今日淨收益 / aUEC',h.gain,h.gain.startsWith('-')?red:mint)
+ text('stopTitle',h.stopError?'最近到訪  /  未存檔':'04　/　最近到訪 · 綠框＝已降落')
+ el('clearStops').disabled=!token||(!h.stops?.length&&!h.stopError)
+ const visitKey=JSON.stringify([h.stops,h.blocked])
+ if(visitSignature!==visitKey){
+ visitSignature=visitKey
+ const blocked=reset('blockedRows')
+ for(const name of h.blocked||[]){
+  const row=node(blocked,'div','','row')
+  node(row,'span',name)
+  node(row,'button','解除屏蔽').onclick=()=>toggleBlock(name,false)
+ }
+ if(!h.blocked?.length)blocked.textContent='尚無屏蔽地點'
+ const stops=reset('stopRows')
+ for(const [place,stamp,landed=true] of h.stops||[]){
+  const entry=node(stops,'div','',landed?'row landed':'row')
+  node(entry,'span',place);node(entry,'b',stamp)
+  node(entry,'button','屏蔽').onclick=()=>toggleBlock(place,true)
+ }
+ if(!h.stops?.length)stops.textContent='等待到訪地點'
+ }
+ el('server').classList.toggle('map',!!h.station)
+ el('station').hidden=!h.station
+ if(h.station)return
  const s=h.server||{},shard=reset('shard'),stats=reset('stats')
  pair(shard,'分流',s.name);pair(shard,'ID',s.id,mut)
  for(let id of ['fps','pc','ping'])text(id,s[id]??'—')
@@ -212,10 +272,29 @@ function graphs(){
   g.stroke()
  }
 }
+function stationMap(items,t){
+ const [g,w,h]=surface('station')
+ if(!w||!h)return
+ const z=Math.min(w/320,h/770)
+ g.translate((w-z*320)/2,(h-z*770)/2);g.scale(z,z)
+ g.textAlign='center';g.textBaseline='middle'
+ for(const a of items){
+  if(a[0]==='t'){
+   g.fillStyle=a[5];g.font='bold '+a[4]+'px "Microsoft JhengHei", sans-serif'
+   g.fillText(a[3],a[1],a[2],294)
+  }else{
+   g.strokeStyle=a[1];g.lineWidth=a[2];g.beginPath();g.moveTo(a[3],a[4])
+   for(let i=5;i<a.length;i+=2)g.lineTo(a[i],a[i+1])
+   g.stroke()
+  }
+ }
+ g.fillStyle='#267489';g.fillRect(50,214+(t*55)%215,220,1)
+}
 function animate(ms){
  requestAnimationFrame(animate)
  if(!data||el('dash').hidden||document.hidden)return
  const d=data,hud=d.hud,t=ms/1000,dt=Math.min(.1,t-last);last=t
+ if(hud.station)stationMap(hud.station,t)
  const [g,w,h]=surface('dial'),pi=Math.PI,full=pi*2
  const scale=Math.min(w/680,h/610)
  g.translate(w/2,h*.535);g.scale(scale,scale)
@@ -240,8 +319,8 @@ function animate(ms){
   if(co>0)path([[-14,182,12],[0,181,21],[14,182,12],[11,191,15],[-11,191,15],[-14,182,12]].map(p=>project(...p)),ice,2)
   path([[-162,scan*1.32-60],[162,scan*1.32-60]],mint,2)
   for(let s of [-1,1])for(let j=0;j<25;j++)path([[s*155,j*14-228],[s*(j%4?163:172),j*14-228]],mut)
-  txt(-250,-104,'PULSE',21,mut);txt(-250,-48,hud.bpm,52,mint);txt(-250,0,'BPM',21,mut)
-  txt(250,-104,'OXYGEN',21,mut);txt(250,-48,d.metrics[1][1],38,d.metrics[1][2]?red:mint,145);txt(250,0,'SpO₂',21,mut)
+  txt(-250,-104,'PULSE',21,mut);txt(-250,-48,hud.bpm,52,hud.pulseColor||mint);txt(-250,0,'BPM',21,mut)
+  txt(250,-104,'OXYGEN',21,mut);txt(250,-48,d.metrics[1][1],38,d.metrics[1][3]||mint,145);txt(250,0,'SpO₂',21,mut)
   beat=(beat+dt*d.main[0]/60)%1
   let pts=[]
   for(let i=0;i<=300;i++){
@@ -249,7 +328,7 @@ function animate(ms){
    for(let [x,a,b] of [[.14,4,.038],[.32,-7,.02],[.36,27,.014],[.4,-11,.02],[.64,6,.065]])y+=a*Math.exp(-(((phase-x)/b)**2))
    pts.push([i*2-300,189-(d.main[0]?y*1.45:0)])
   }
-  path(pts,mint,2.5);txt(0,246,'心率動態示意  /  PULSE LINK',20,mut)
+  path(pts,hud.pulseColor||mint,2.5);txt(0,246,'心率動態示意  /  PULSE LINK',20,mut)
   return
  }
  const battle=d.mode==='戰鬥',accent=battle||hud.alert?'#ff7956':cyan

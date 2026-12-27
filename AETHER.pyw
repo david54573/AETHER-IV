@@ -1,3 +1,4 @@
+import station,stops
 import animation_sc
 import vitals
 import personnel
@@ -22,7 +23,7 @@ def monitors():
  u.EnumDisplayMonitors(None,None,read,0)
  return result
 r=tk.Tk()
-r.title('AETHER IV   /   1.9.0 Beta   •   SC SDK 5.0.4')
+r.title('AETHER IV   /   2.0.0 Beta   •   SC SDK 5.0.4')
 screens=monitors()
 _,mx,my,mw,mh=next((m for m in screens if not m[0]),screens[0] if screens else (True,0,0,r.winfo_screenwidth(),r.winfo_screenheight()))
 r.geometry(f'{int(mw*.85)}x{int(mh*.8)}+{mx+mw//15}+{my+mh//15}')
@@ -185,10 +186,40 @@ def sustained_g(f,t,e):
  due=t-start>=5 and not announced
  g_run=(key,start,t,announced or due)
  if due and voice:sounds.put((e,'sustained_g'))
+def boarding_values(v):
+ i=v.flight.instruments
+ return {'board_hull':v.health if v.HasField('health') else None,
+         'board_hydrogen':i.hydrogen_fuel if v.flight.HasField('instruments') else None,
+         'board_quantum':i.quantum_fuel if i.HasField('quantum_fuel') else None}
+
+class Boarding:
+ def __init__(self):
+  self.session=None;self.armed=False;self.pending=set();self.until=0;self.onboard=False
+ def check(self,v,mode,walking,ok,t,e):
+  if not ok or e!=self.session:
+   self.__init__();self.session=e
+   if not ok:return
+  if walking:
+   self.armed=True;self.pending.clear();self.onboard=False;return
+  if mode not in ('飛行','戰鬥') or v.type not in (0,1):return
+  values=boarding_values(v)
+  if self.armed:
+   self.armed=False;self.onboard=True;self.until=t+5
+   self.pending=set(values) if voice else set()
+  if t>self.until or not voice:self.pending.clear()
+  for k,val in values.items():
+   if k not in self.pending or val is None or not math.isfinite(val) or val<0:continue
+   self.pending.remove(k)
+   if val<.8:sounds.put((e,k))
+boarding=Boarding()
+
 def sound_current(k):
  current=frame
  if current is None:return False
  v=current.vehicle.state
+ if k.startswith('board_'):
+  value=boarding_values(v).get(k)
+  return boarding.onboard and value is not None and 0<=value<.8
  if k=='sustained_g':
   run_state=g_run
   return bool(run_state and run_state[3] and time.monotonic()-run_state[2]<1 and abs(v.flight.instruments.g_meter.current)>7)
@@ -352,6 +383,7 @@ def stream(key,e):
     actions=names;client=stub;meta=md
     for f in stub.TelemetryStream(api.TelemetryStreamRequest(),metadata=md,timeout=3600):
      if e!=epoch:return
+     stops.log.update(f,time.monotonic())
      personnel.record.update(f,e,time.monotonic())
      capture(f,time.monotonic(),e);frame=f;last=time.monotonic()
      sustained_g(f,last,e)
@@ -388,6 +420,21 @@ def dialog():
  label('連接遊戲  /  LOCAL  127.0.0.1:2942\n\nOptions → Comms, FOIP, VR & Head Tracking\n開啟 Game Telemetry，貼上遊戲通行碼。\n通行碼只在記憶體中使用。')
  entry=tk.Entry(p,show='●',width=32,font=('Consolas',18));entry.pack();entry.focus_set()
  save_limits=vitals.settings(p,bg,cyan,ice,gold)
+ from tkinter import ttk
+ bar=tk.Frame(p,bg=bg);bar.pack(pady=4)
+ tk.Label(bar,text='地點屏蔽清單',bg=bg,fg=ice,font=('Microsoft JhengHei UI',12)).pack(side='left',padx=6)
+ choices=ttk.Combobox(bar,state='readonly',width=23,font=('Microsoft JhengHei UI',12))
+ choices.pack(side='left')
+ def refresh_blocks():
+  if not bar.winfo_exists():return
+  items=stops.log.blocked
+  if getattr(bar,'items',None)!=items:
+   bar.items=items;choices.configure(values=items)
+   if choices.get() not in items:choices.set(items[0] if items else '尚無屏蔽地點')
+   undo.configure(state='normal' if items else 'disabled')
+  bar.after(400,refresh_blocks)
+ undo=tk.Button(bar,text='解除屏蔽',command=lambda:stops.log.block(choices.get(),False),bg=line,fg=cyan,font=('Microsoft JhengHei UI',12))
+ undo.pack(side='left',padx=6);refresh_blocks()
  def connect(test=False):
   global epoch,demo,frame,status,actions
   if not save_limits():return
@@ -415,7 +462,7 @@ def sample():
  a.body_temperature.current=36.7;a.gravity=1;a.heart_rate=74;f.actor.state.uec_balance=1258400
  d=f.game.debug;d.fps=87;d.server.fps=27;d.network.ping_ms=43
  if preview!=2:
-  for place in ('Stanton','Hurston','Lorville'):f.actor.state.location.hierarchy.add(display_name=place)
+  for place in ('Pyro','Terminus','Ruin Station'):f.actor.state.location.hierarchy.add(display_name=place)
  if preview==2:personnel.mock(f);f.ClearField('vehicle');f.actor.state.locomotion=1
  else:f.actor.state.locomotion=3
  if preview==1:
@@ -429,7 +476,7 @@ def sample():
 web=None
 banner=''
 def location_path(loc):
- return ' › '.join(o.display_name or o.id for o in loc.hierarchy if o.display_name or o.id)[-140:] or '位置未知'
+ return ' › '.join(stops.station.local(o.display_name or o.id) for o in loc.hierarchy if o.display_name or o.id)[-140:] or '位置未知'
 
 def location_label(path):
  width=0
@@ -453,8 +500,9 @@ def tablet_hud(f,ok,walking):
   remaining=math.ceil(task.ends_at_unix_ms/1000-time.time()) if task.HasField('ends_at_unix_ms') else None
   mission=[task.title[:100] or '追蹤任務',task.current_objective.text[:160] or '等待目標更新',task.giver_name[:60],
    f'{task.objectives_completed} / {task.objectives_total}' if task.objectives_total else '',personnel.clock(remaining) if remaining is not None else '無時限']
- hud=dict(location=location_path(loc),mission=mission,balance=f'{st.uec_balance:,}' if f.actor.HasField('state') else '—',gain=f'{gain:+,}' if gain is not None else '—',
-  bpm=round(a.heart_rate) if f.actor.HasField('vitals') else '—',alert=' / '.join(({**extra,**{k:n+'偏低' for k,n in vitals.names.items()},'hull':'船體受損','shield':'護盾過低','fuel':'燃料不足'}).get(k,'') for k in sorted(latched)).strip(' /'))
+ site=stops.navigation_site(loc,mode)
+ hud=dict(blocked=stops.log.blocked,stops=[[station.visit(p),stamp,landed] for p,stamp,landed in stops.log.rows],stopError=stops.log.error,station=station.chart(site) if site else None,location=location_path(loc),mission=mission,balance=f'{st.uec_balance:,}' if f.actor.HasField('state') else '—',gain=f'{gain:+,}' if gain is not None else '—',
+  pulseColor=vitals.pulse_color(a.heart_rate),bpm=round(a.heart_rate) if f.actor.HasField('vitals') else '—',alert=' / '.join(({**extra,**{k:n+'偏低' for k,n in vitals.names.items()},'hull':'船體受損','shield':'護盾過低','fuel':'燃料不足'}).get(k,'') for k in sorted(latched)).strip(' /'))
  if f.game.HasField('debug'):
   n=d.network;s=d.server;net=d.HasField('network');server=d.HasField('server')
   now=int(time.monotonic())
@@ -483,7 +531,7 @@ def sync_tablet(f,ok,walking):
   buttons.append([title,state,bool(key),on])
  def percent(x):return f'{x:.0%}' if x is not None else '—'
  if walking:
-  metrics=[[name,vitals.display(getattr(a,k)),vitals.low(k,getattr(a,k))] for k,name in vitals.names.items()]
+  metrics=[[name,vitals.display(getattr(a,k)),vitals.low(k,getattr(a,k)),vitals.gauge_color(k,getattr(a,k))] for k,name in vitals.names.items()]
   extra=[['體溫',f'{a.body_temperature.current:.1f} °C' if a.HasField('body_temperature') else '—'],['重力',f'{a.gravity:.2f} G'],['大氣','可呼吸' if f.actor.environment.breathable_atmosphere else '不可呼吸' if f.actor.HasField('environment') else '—']]
   main=[round(a.heart_rate),'BPM']
  else:
@@ -538,6 +586,7 @@ def draw():
  combat=aboard and (manual==1 or (manual==0 and bool(reason)))
  if combat:mode='戰鬥'
  walking=pilot and not ship and not combat
+ boarding.check(v,mode,walking,ok,t,epoch)
  if ok:tactical(f,t)
  update_pending(v,ok,f)
  warnings(v,a,ship,ok)
@@ -551,12 +600,16 @@ def draw():
  txt(42,55,'A E T H E R',36,'#60f5b7' if walking else cyan,'w')
  if banner:txt(300,55,banner,18,gold,'w')
  else:txt(325,56,'/   PERSONNEL     05.04' if walking else '/   FLIGHT  SYSTEMS     05.04',17,dim,'w')
+ for j,row in enumerate(stops.log.rows):
+  yy=677+j*28
+  hits.append((*pts(1497,yy-13,1550,yy+13),lambda name=station.visit(row[0]):stops.log.block(name)))
+ if stops.log.rows or stops.log.error:hits.append((*pts(1250,840,1550,888),stops.log.clear))
  if walking:
   alerts='  /  '.join(name+'偏低' for k,name in vitals.names.items() if k in latched)
   personnel.render(f,demo,mode,t,txt,stroke,panel,btn,other,mute,voice,note if time.time()<until else alerts or ('模擬資料' if demo else ''))
   c.finish(draw)
   return
- personnel.diagnostics_sc.render(f,t,txt,stroke,panel)
+ stops.sidebar(f,mode,t,txt,stroke,panel,personnel.diagnostics_sc)
  compact=True
  txt(480,153,'▸ '+mode,19,accent)
  nav=v.master_mode.mode==1
@@ -732,7 +785,7 @@ def draw():
  if demo:
   panel(40,905,170,48,'#0b3042');txt(125,929,'切換預覽',17,cyan)
   hits.append((*pts(40,905,210,953),other))
- txt(228 if demo else 40,930,'BPM  '+(f'{a.heart_rate:.0f}' if pilot else dash),17,dim,'w')
+ txt(228 if demo else 40,930,'BPM  '+(f'{a.heart_rate:.0f}' if pilot else dash),17,vitals.pulse_color(a.heart_rate) or dim,'w')
  txt(1560,930,'護盾關閉' if nav else 'SHIELD   /   '+(f'{v.shields.level:.0%}' if v.HasField('shields') else dash),17,dim,'e')
  if alerts or reason:
   txt(800,931,'  /  '.join(alerts[:3]) if alerts else reason,18,accent)
@@ -745,7 +798,7 @@ c.bind('<ButtonRelease-1>',click)
 import tablet
 if '--desktop' not in sys.argv and '--test' not in sys.argv:
  try:
-  web=tablet.Panel()
+  web=tablet.Panel(clear_stops=stops.log.clear,block_stop=stops.log.block)
   banner=web.url+'   /   配對碼  '+web.pin
  except OSError:banner='平板服務未啟動 · 請檢查區域網路及 8080 埠'
 endpoint='127.0.0.1:2942'
@@ -759,6 +812,9 @@ if '--test' in sys.argv:
  from concurrent.futures import ThreadPoolExecutor
  import wave
  from pathlib import Path
+ import tempfile
+ scratch=tempfile.TemporaryDirectory()
+ stops.log=stops.Log(Path(scratch.name)/"stops.json")
  voice=False
  import http.client,json
  web=tablet.Panel('127.0.0.1',0)
@@ -798,7 +854,7 @@ if '--test' in sys.argv:
    assert any(c.itemcget(obj,'text')=='8.5 G' and c.itemcget(obj,'fill')=='#ff4545' for obj in c.find_all() if c.type(obj)=='text')
   info=request('/state',{},token)
   assert 'server' in info['hud'] and 'mission' in info['hud']
-  if preview!=2:assert 'Lorville' in info['hud']['location']
+  assert bool(info['hud']['station'])==(preview!=2)
   if preview==1:assert info['hud']['g']==8.5 and info['hud']['ready']=='3/5'
   if preview==2:assert len(info['hud']['env'])==6
   assert info['mode']==expected and len(info['buttons'])==11 and info['order']==list(order) and [b[0] for b in info['buttons']]==titles

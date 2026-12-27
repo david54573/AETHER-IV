@@ -17,8 +17,21 @@ def display(g):
     n=round(g.current/g.max*100,5)
     return f'{int(n)}%' if n.is_integer() else f'{int(n*10)/10:.1f}%'
 
+def gradient(level):
+    if level<0:return None
+    level=min(1,level)
+    return '#ff%02x%02x'%(round(158-126*level),round(40+8*level))
+
+def pulse_color(bpm):
+    return gradient((bpm-120)/40)
+
+def gauge_color(key,g):
+    if g.max<=0:return None
+    start=50 if key=='oxygen' else 60
+    return gradient(1-round(g.current/g.max*100,5)/start)
+
 def settings(p,bg,cyan,ice,gold):
-    info=tk.StringVar(p,value='低於設定值時紅色提示及語音提醒，修改後自動儲存')
+    info=tk.StringVar(p,value='設定語音提醒門檻，顏色依生理數值漸變')
     box=tk.Frame(p,bg=bg);box.pack(pady=(12,0))
     tk.Label(box,text='生理警報門檻   /   0–100 %',bg=bg,fg=cyan,font=('Microsoft JhengHei UI',12,'bold')).grid(row=0,columnspan=4)
     fields={}
@@ -40,7 +53,7 @@ def settings(p,bg,cyan,ice,gold):
                 limits.update(values)
                 return True
             limits.update(values)
-        info.set('已套用。低於門檻時顯示紅色並播放語音')
+        info.set('已套用。低於門檻時播放語音')
         return True
     timer=None
     def change(*_):

@@ -21,7 +21,9 @@ def lan_ip():
  return min(candidates)[2]
 
 class Panel:
- def __init__(self,host=None,port=8080):
+ def __init__(self,host=None,port=8080,clear_stops=None,block_stop=None):
+  self.block_stop=block_stop
+  self.clear_stops=clear_stops
   if host is None:host=lan_ip()
   self.pin=f'{secrets.randbelow(100000000):08}'
   self.sessions={}
@@ -67,6 +69,16 @@ class Panel:
    if not self.snapshot or now-self.snapshot[0]>2:return 503,{}
    info=self.snapshot[1]
    if route=='/state':return 200,info
+   if route=='/block-stop' and self.block_stop:
+    place=obj.get('place');hide=obj.get('hide')
+    if obj.get('id')!=self.nonce:return 409,{}
+    if not isinstance(place,str) or type(hide)!=bool:return 400,{}
+    return (200,{}) if self.block_stop(place,hide) else (409,{})
+   if route=='/clear-stops' and self.clear_stops:
+    if obj.get('id')!=self.nonce:return 409,{}
+    if not self.clear_stops():return 500,{}
+    info['hud']['stops']=[]
+    return 200,{}
    if route!='/control':return 404,{}
    idx=obj.get('index')
    if type(idx)!=int or not 0<=idx<11:return 400,{}
